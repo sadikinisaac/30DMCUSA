@@ -1,0 +1,115 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [-118.2437, 34.0522]
+            },
+            "properties": {
+                "name": "Los Angeles",
+                "state": "California",
+                "type": "city",
+                "order": 1,
+                "date": "October 15, 2024",
+                "elevation": 285,
+                "weather": "sunny",
+                "description": "Start of the epic California road trip. Explored Hollywood, Santa Monica Pier, and amazing taco spots.",
+                "facts": [
+                    "Home to Hollywood, the entertainment capital of the world",
+                    "Over 75 miles of coastline and 20 miles of beaches",
+                    "LAX is the 3rd busiest airport in the world"
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [-112.1126, 36.1069]
+            },
+            "properties": {
+                "name": "Grand Canyon",
+                "state": "Arizona",
+                "type": "national-park",
+                "order": 2,
+                "date": "October 17, 2024",
+                "elevation": 7000,
+                "weather": "sunny",
+                "description": "Watched the sunrise over the South Rim. Absolutely breathtaking views that photos can't capture.",
+                "facts": [
+                    "277 river miles long, up to 18 miles wide",
+                    "Over 5.5 million visitors annually",
+                    "The Colorado River flows at 20,000 cubic feet per second"
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [-120.0262, 39.0968]
+            },
+            "properties": {
+                "name": "Lake Tahoe",
+                "state": "California/Nevada",
+                "type": "lake",
+                "order": 3,
+                "date": "October 19, 2024",
+                "elevation": 6225,
+                "weather": "partly cloudy",
+                "description": "Hiked the Eagle Falls trail and saw the most incredible blue water. The alpine scenery is unreal.",
+                "facts": [
+                    "2nd deepest lake in the US (1,645 ft)",
+                    "Water clarity up to 70 feet visibility",
+                    "70% of the lake's water comes from precipitation"
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [-115.1398, 36.1699]
+            },
+            "properties": {
+                "name": "Las Vegas",
+                "state": "Nevada",
+                "type": "casino",
+                "order": 4,
+                "date": "October 21, 2024",
+                "elevation": 2000,
+                "weather": "sunny",
+                "description": "Walked the Strip, saw the Bellagio fountains, and tried my luck at the tables. What happens in Vegas...",
+                "facts": [
+                    "Over 150,000 hotel rooms in the city",
+                    "More than 300 weddings performed daily",
+                    "The Fremont Street Experience has 550,000 watts of sound"
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [-122.4194, 37.7749]
+            },
+            "properties": {
+                "name": "San Francisco",
+                "state": "California",
+                "type": "city",
+                "order": 5,
+                "date": "October 24, 2024",
+                "elevation": 52,
+                "weather": "partly cloudy",
+                "description": "Biked across the Golden Gate Bridge, ate clam chowder at Fisherman's Wharf, and rode the cable cars.",
+                "facts": [
+                    "Golden Gate Bridge is 1.7 miles long",
+                    "Home to 5 of the steepest streets in the US",
+                    "Alcatraz housed Al Capone for 4.5 years"
+                ]
+            }
+        }
+    ]
+}

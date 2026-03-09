@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>California Road Trip · 30DayMapChallenge 2024</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html { height: 100%; width: 100%; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        #map {
+            height: 100vh;
+            width: 100%;
+            z-index: 1;
+        }
+        
+        #title-bar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            color: #1e3c72;
+            padding: 12px 24px;
+            border-radius: 40px;
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border-left: 5px solid #f39c12;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: none;
+        }
+        #title-bar i { 
+            color: #f39c12; 
+            font-size: 1.3rem;
+            background: #fff3e0;
+            padding: 8px;
+            border-radius: 50%;
+        }
+        #title-bar span {
+            color: #666;
+            font-size: 0.9rem;
+            background: #f0f4f8;
+            padding: 4px 12px;
+            border-radius: 30px;
+        }
+        
+        #stats-panel {
+            position: absolute;
+            bottom: 30px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            padding: 15px 20px;
+            border-radius: 16px;
+            z-index: 100;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 1px solid #e0e0e0;
+            min-width: 220px;
+        }
+        #stats-panel h3 {
+            color: #1e3c72;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 0.9rem;
+        }
+        .stat-label { color: #666; }
+        .stat-value { font-weight: bold; color: #1e3c72; }
+        
+        .footer-note {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            z-index: 100;
+            backdrop-filter: blur(4px);
+        }
+        
+        /* Custom markers for different location types */
+        .city-marker i { color: #e74c3c; }
+        .national-park-marker i { color: #27ae60; }
+        .lake-marker i { color: #3498db; }
+        .casino-marker i { color: #f1c40f; }
+        
+        /* Popup styling */
+        .custom-popup {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .popup-header {
+            padding: 10px 12px;
+            color: white;
+            font-weight: bold;
+        }
+        .popup-content {
+            padding: 12px;
+        }
+        .popup-section {
+            margin-bottom: 10px;
+        }
+        .popup-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .popup-value {
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            #title-bar { font-size: 0.9rem; padding: 10px 16px; }
+            #stats-panel { width: 200px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    
+    <div id="title-bar">
+        <i class="fas fa-road"></i>
+        <div>
+            <strong>California Road Trip</strong> · 30DayMapChallenge 2024
+            <div style="font-size: 0.8rem; color: #666;">Los Angeles → Grand Canyon → Lake Tahoe → Las Vegas → San Francisco</div>
+        </div>
+        <span><i class="fas fa-map-pin"></i> Points of interest</span>
+    </div>
+    
+    <div id="stats-panel">
+        <h3><i class="fas fa-chart-pie" style="color:#f39c12;"></i> Trip Stats</h3>
+        <div class="stat-row">
+            <span class="stat-label">Stops visited:</span>
+            <span class="stat-value" id="city-count">0</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">States covered:</span>
+            <span class="stat-value" id="state-count">0</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Total distance:</span>
+            <span class="stat-value" id="total-distance">~1,200 mi</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Trip duration:</span>
+            <span class="stat-value" id="trip-duration">10 days</span>
+        </div>
+    </div>
+    
+    <div class="footer-note">
+        <i class="fas fa-code-branch"></i> #30DayMapChallenge · Points · California road trip
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <script>
+        // Initialize the map - center on California
+        const map = L.map('map').setView([37.5, -119.5], 6);
+        
+        // Add base layer (OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        // Custom icons for different location types
+        function getIcon(type) {
+            let color, icon;
+            
+            switch(type) {
+                case 'city':
+                    color = '#e74c3c'; // red
+                    icon = 'fa-city';
+                    break;
+                case 'national-park':
+                    color = '#27ae60'; // green
+                    icon = 'fa-tree';
+                    break;
+                case 'lake':
+                    color = '#3498db'; // blue
+                    icon = 'fa-water';
+                    break;
+                case 'casino':
+                    color = '#f1c40f'; // yellow
+                    icon = 'fa-dice';
+                    break;
+                default:
+                    color = '#95a5a6'; // gray
+                    icon = 'fa-map-pin';
+            }
+            
+            return L.divIcon({
+                className: `custom-marker ${type}-marker`,
+                html: `<i class="fas ${icon}" style="color: ${color}; font-size: 32px; text-shadow: 0 2px 5px rgba(0,0,0,0.3);"></i>`,
+                iconSize: [32, 32],
+                iconAnchor: [16, 32],
+                popupAnchor: [0, -32]
+            });
+        }
+        
+        // Helper function to format numbers with commas
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+        
+        // Helper function to get elevation emoji
+        function getElevationEmoji(elevation) {
+            if (elevation < 500) return '🟢 Low';
+            if (elevation < 2000) return '🟡 Medium';
+            return '🔴 High';
+        }
+        
+        // Helper function to get weather emoji
+        function getWeatherEmoji(weather) {
+            const weatherMap = {
+                'sunny': '☀️',
+                'partly cloudy': '⛅',
+                'cloudy': '☁️',
+                'rainy': '🌧️',
+                'snowy': '❄️',
+                'desert': '🏜️',
+                'alpine': '🏔️'
+            };
+            return weatherMap[weather] || '☀️';
+        }
+        
+        // Fetch the GeoJSON file
+        fetch('cities.json')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to load cities.json');
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Trip stops loaded:', data);
+                
+                // Add GeoJSON layer to the map with custom icons based on type
+                const geoJsonLayer = L.geoJSON(data, {
+                    pointToLayer: function(feature, latlng) {
+                        const type = feature.properties.type || 'city';
+                        return L.marker(latlng, { icon: getIcon(type) });
+                    },
+                    onEachFeature: function(feature, layer) {
+                        const props = feature.properties;
+                        
+                        // Map type to readable label and background color
+                        let typeLabel, typeColor, typeIcon;
+                        switch(props.type) {
+                            case 'city':
+                                typeLabel = '🌆 City';
+                                typeColor = '#e74c3c';
+                                typeIcon = 'fa-city';
+                                break;
+                            case 'national-park':
+                                typeLabel = '🏞️ National Park';
+                                typeColor = '#27ae60';
+                                typeIcon = 'fa-tree';
+                                break;
+                            case 'lake':
+                                typeLabel = '💧 Lake';
+                                typeColor = '#3498db';
+                                typeIcon = 'fa-water';
+                                break;
+                            case 'casino':
+                                typeLabel = '🎰 Casino';
+                                typeColor = '#f1c40f';
+                                typeIcon = 'fa-dice';
+                                break;
+                            default:
+                                typeLabel = '📍 Location';
+                                typeColor = '#95a5a6';
+                                typeIcon = 'fa-map-pin';
+                        }
+                        
+                        // Create rich popup content
+                        const popupContent = `
+                            <div style="min-width: 280px; max-width: 320px;">
+                                <!-- Header with location type -->
+                                <div style="background: ${typeColor}; color: white; padding: 12px 15px; border-top-left-radius: 8px; border-top-right-radius: 8px;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <i class="fas ${typeIcon}"></i>
+                                        <span style="font-size: 12px; opacity: 0.9;">${typeLabel}</span>
+                                    </div>
+                                    <h3 style="margin: 5px 0 0 0; font-size: 20px; font-weight: 600;">${props.name}</h3>
+                                </div>
+                                
+                                <!-- Main content -->
+                                <div style="padding: 15px;">
+                                    <!-- Brief description -->
+                                    <div style="margin-bottom: 12px; font-size: 14px; line-height: 1.5; color: #2c3e50;">
+                                        ${props.description}
+                                    </div>
+                                    
+                                    <!-- Quick facts grid -->
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                                        <div style="background: #f8f9fa; padding: 8px; border-radius: 6px; text-align: center;">
+                                            <div style="font-size: 11px; color: #666;">State</div>
+                                            <div style="font-weight: 600; font-size: 14px;">${props.state}</div>
+                                        </div>
+                                        <div style="background: #f8f9fa; padding: 8px; border-radius: 6px; text-align: center;">
+                                            <div style="font-size: 11px; color: #666;">Visit Date</div>
+                                            <div style="font-weight: 600; font-size: 14px;">${props.date}</div>
+                                        </div>
+                                        <div style="background: #f8f9fa; padding: 8px; border-radius: 6px; text-align: center;">
+                                            <div style="font-size: 11px; color: #666;">Elevation</div>
+                                            <div style="font-weight: 600; font-size: 14px;">${formatNumber(props.elevation)} ft</div>
+                                        </div>
+                                        <div style="background: #f8f9fa; padding: 8px; border-radius: 6px; text-align: center;">
+                                            <div style="font-size: 11px; color: #666;">Weather</div>
+                                            <div style="font-weight: 600; font-size: 14px;">${getWeatherEmoji(props.weather)} ${props.weather}</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Fun facts -->
+                                    <div style="margin-top: 10px; border-top: 1px solid #eee; padding-top: 12px;">
+                                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+                                            <i class="fas fa-star" style="color: #f39c12;"></i> Fun Facts
+                                        </div>
+                                        <ul style="margin: 0; padding-left: 18px; font-size: 12px; color: #555;">
+                                            ${props.facts.map(fact => `<li>${fact}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                    
+                                    <!-- Trip order badge -->
+                                    <div style="margin-top: 12px; text-align: center;">
+                                        <span style="background: ${typeColor}20; color: ${typeColor}; padding: 4px 12px; border-radius: 30px; font-size: 11px; font-weight: 500;">
+                                            <i class="fas fa-route"></i> Stop #${props.order} of 5
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        
+                        layer.bindPopup(popupContent, {
+                            className: 'custom-popup',
+                            maxWidth: 350
+                        });
+                    }
+                }).addTo(map);
+                
+                // Automatically zoom the map to fit all markers
+                if (data.features.length > 0) {
+                    map.fitBounds(geoJsonLayer.getBounds(), { padding: [50, 50] });
+                    
+                    // Update statistics
+                    document.getElementById('city-count').textContent = data.features.length;
+                    
+                    // Count unique states
+                    const states = new Set();
+                    data.features.forEach(f => {
+                        if (f.properties.state) states.add(f.properties.state);
+                    });
+                    document.getElementById('state-count').textContent = states.size;
+                    
+                    // Add a polyline connecting the stops in order of visit
+                    const orderedStops = data.features.sort((a, b) => {
+                        return (a.properties.order || 0) - (b.properties.order || 0);
+                    });
+                    
+                    const latlngs = orderedStops.map(f => [
+                        f.geometry.coordinates[1],
+                        f.geometry.coordinates[0]
+                    ]);
+                    
+                    const routeLine = L.polyline(latlngs, {
+                        color: '#f39c12',
+                        weight: 4,
+                        opacity: 0.7,
+                        dashArray: '8, 8',
+                        lineCap: 'round'
+                    }).addTo(map);
+                    
+                    // Add start and end markers
+                    L.marker(latlngs[0], {
+                        icon: L.divIcon({
+                            html: '<i class="fas fa-play" style="color: #27ae60; font-size: 20px; background: white; padding: 5px; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.2);"></i>',
+                            iconSize: [30, 30],
+                            iconAnchor: [15, 15]
+                        })
+                    }).bindPopup('Start: ' + orderedStops[0].properties.name).addTo(map);
+                    
+                    L.marker(latlngs[latlngs.length - 1], {
+                        icon: L.divIcon({
+                            html: '<i class="fas fa-flag-checkered" style="color: #e74c3c; font-size: 20px; background: white; padding: 5px; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.2);"></i>',
+                            iconSize: [30, 30],
+                            iconAnchor: [15, 15]
+                        })
+                    }).bindPopup('End: ' + orderedStops[latlngs.length - 1].properties.name).addTo(map);
+                    
+                    // Add distance markers along the route
+                    routeLine.on('click', function(e) {
+                        L.popup()
+                            .setLatLng(e.latlng)
+                            .setContent('📍 Route segment')
+                            .openOn(map);
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error loading stops:', error);
+                document.getElementById('city-count').textContent = 'Error';
+                
+                // Show error message on map
+                L.popup()
+                    .setLatLng([37.5, -119.5])
+                    .setContent('⚠️ Failed to load cities.json. Make sure the file exists.')
+                    .openOn(map);
+            });
+    </script>
+</body>
+</html>
